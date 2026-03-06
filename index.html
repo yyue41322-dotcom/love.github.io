@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>你更容易吸引年上还是年下？</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pink: {
+                            main: '#FFC0CB',
+                            deep: '#FF9EBB',
+                        },
+                        gray: {
+                            disabled: '#E0E0E0',
+                        }
+                    },
+                    transitionProperty: {
+                        'colors': 'color, background-color, border-color, text-decoration-color, fill, stroke',
+                        'opacity': 'opacity'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #fafafa;
+        }
+        .fade-enter {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        .fade-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .fade-exit {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .fade-exit-active {
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        
+        /* Options Card Style */
+        .option-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-card.selected {
+            background-color: #FFC0CB;
+            color: white;
+            border-color: #FFC0CB;
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(255, 192, 203, 0.4);
+        }
+        
+        /* Custom scrollbar for better appearance */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFC0CB;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-full text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        请先选择一个选项哦～
+    </div>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden min-h-[500px] relative flex flex-col">
+        
+        <!-- Welcome View -->
+        <section id="view-welcome" class="absolute inset-0 flex flex-col items-center justify-center p-8 bg-white z-10">
+            <div class="w-24 h-24 mb-6 bg-pink-main rounded-full flex items-center justify-center text-white text-4xl shadow-lg shadow-pink-main/40">
+                ❤️
+            </div>
+            <h1 class="text-2xl font-bold text-center mb-4 text-gray-900 leading-snug">测一测：你更容易<br>吸引年上还是年下？</h1>
+            <p class="text-gray-500 text-center mb-10 text-sm leading-relaxed">
+                回答15个问题，解锁你的恋爱吸引力密码～
+            </p>
+            <button onclick="app.startQuiz()" class="w-full py-3.5 rounded-full bg-pink-main text-white font-bold text-lg hover:bg-pink-deep transition-colors shadow-lg shadow-pink-main/30 active:scale-95 transform">
+                开始测试
+            </button>
+        </section>
+
+        <!-- Quiz View -->
+        <section id="view-quiz" class="absolute inset-0 flex flex-col bg-white z-0 opacity-0 pointer-events-none">
+            <!-- Progress Header -->
+            <div class="p-6 pb-2">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-500">测试进度</span>
+                    <span id="progress-text" class="text-sm font-bold text-pink-main">1/15</span>
+                </div>
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-pink-main transition-all duration-300 w-0 rounded-full"></div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="flex-1 overflow-y-auto p-6 pt-2 pb-24" id="question-container">
+                <h2 id="question-text" class="text-xl font-bold text-gray-900 mb-6 leading-relaxed min-h-[3rem]">
+                    <!-- Question text injected here -->
+                </h2>
+                <div id="options-container" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent flex gap-4">
+                <button id="btn-prev" onclick="app.prevQuestion()" class="flex-1 py-3 rounded-full bg-gray-100 text-gray-600 font-medium hover:bg-gray-200 transition-colors hidden">
+                    上一题
+                </button>
+                <button id="btn-next" onclick="app.nextQuestion()" class="flex-[2] py-3 rounded-full bg-gray-disabled text-white font-medium transition-colors shadow-sm">
+                    下一题
+                </button>
+            </div>
+        </section>
+
+        <!-- Result View -->
+        <section id="view-result" class="absolute inset-0 flex flex-col items-center bg-white z-0 opacity-0 pointer-events-none overflow-y-auto p-6 pb-12">
+            <div class="w-full flex justify-center mt-6 mb-4">
+                <div class="w-20 h-20 bg-pink-main rounded-full flex items-center justify-center text-white text-3xl shadow-lg">
+                    ✨
+                </div>
+            </div>
+            <h2 id="result-title" class="text-2xl font-bold text-center text-gray-900 mb-6 leading-snug">
+                <!-- Result title injected here -->
+            </h2>
+            
+            <div class="w-full bg-pink-50 rounded-xl p-5 mb-6 border border-pink-100">
+                <h3 class="text-sm font-bold text-pink-deep mb-2 flex items-center gap-2">
+                    <span class="w-1 h-4 bg-pink-main rounded-full block"></span> 心理解读
+                </h3>
+                <p id="result-desc" class="text-gray-700 text-sm leading-relaxed">
+                    <!-- Result desc injected here -->
+                </p>
+            </div>
+
+            <div class="w-full bg-gray-50 rounded-xl p-5 mb-8 border border-gray-100">
+                <h3 class="text-sm font-bold text-gray-800 mb-2 flex items-center gap-2">
+                    <span class="w-1 h-4 bg-gray-400 rounded-full block"></span> 恋爱建议
+                </h3>
+                <ul id="result-tips" class="text-gray-600 text-sm leading-relaxed list-disc list-inside space-y-1">
+                    <!-- Tips injected here -->
+                </ul>
+            </div>
+
+            <div class="w-full flex gap-3 mt-auto">
+                <button onclick="app.shareResult()" class="flex-1 py-3 rounded-full border-2 border-pink-main text-pink-main font-bold hover:bg-pink-50 transition-colors">
+                    分享结果
+                </button>
+                <button onclick="app.resetQuiz()" class="flex-1 py-3 rounded-full bg-pink-main text-white font-bold hover:bg-pink-deep transition-colors shadow-md">
+                    重新测试
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const questionsData =[
+            {
+                text: "1. 你更倾向于和哪种人相处？",
+                options:[
+                    { text: "A. 成熟稳重、能给建议的人", value: 1 },
+                    { text: "B. 温柔体贴、情绪稳定的人", value: 0.5 },
+                    { text: "C. 充满活力、有新鲜感的人", value: -0.5 },
+                    { text: "D. 直球热烈、会撒娇的人", value: -1 }
+                ]
+            },
+            {
+                text: "2. 约会时，你更喜欢谁来做决定？",
+                options:[
+                    { text: "A. 对方安排好一切", value: 1 },
+                    { text: "B. 一起商量，但听对方的", value: 0.5 },
+                    { text: "C. 一起商量，但听我的", value: -0.5 },
+                    { text: "D. 我来规划，对方配合", value: -1 }
+                ]
+            },
+            {
+                text: "3. 你对“安全感”的定义是？",
+                options:[
+                    { text: "A. 经济稳定、未来有规划", value: 1 },
+                    { text: "B. 情绪可靠、不轻易变心", value: 0.5 },
+                    { text: "C. 时刻关注、秒回消息", value: -0.5 },
+                    { text: "D. 无条件支持、陪我疯玩", value: -1 }
+                ]
+            },
+            {
+                text: "4. 当你遇到困难，你希望对方？",
+                options:[
+                    { text: "A. 直接帮我解决问题", value: 1 },
+                    { text: "B. 先安慰我，再一起想办法", value: 0.5 },
+                    { text: "C. 鼓励我独立解决，做后盾", value: -0.5 },
+                    { text: "D. 陪我吐槽，一起摆烂再重启", value: -1 }
+                ]
+            },
+            {
+                text: "5. 你更能接受哪种恋爱模式？",
+                options:[
+                    { text: "A. 细水长流、循序渐进", value: 1 },
+                    { text: "B. 平淡温馨、日常陪伴", value: 0.5 },
+                    { text: "C. 轰轰烈烈、充满惊喜", value: -0.5 },
+                    { text: "D. 快速升温、亲密无间", value: -1 }
+                ]
+            },
+            {
+                text: "6. 对方的哪种特质最吸引你？",
+                options:[
+                    { text: "A. 阅历丰富、见多识广", value: 1 },
+                    { text: "B. 温柔包容、情绪成熟", value: 0.5 },
+                    { text: "C. 单纯真诚、充满热情", value: -0.5 },
+                    { text: "D. 勇敢无畏、敢于尝试", value: -1 }
+                ]
+            },
+            {
+                text: "7. 你会主动追求比自己小的人吗？",
+                options:[
+                    { text: "A. 完全不会", value: 1 },
+                    { text: "B. 看情况，差距不大可以", value: 0.5 },
+                    { text: "C. 看感觉，喜欢就会", value: -0.5 },
+                    { text: "D. 很乐意，更喜欢年下", value: -1 }
+                ]
+            },
+            {
+                text: "8. 你更在意恋爱中的？",
+                options:[
+                    { text: "A. 引导性", value: 1 },
+                    { text: "B. 稳定性", value: 0.5 },
+                    { text: "C. 趣味性", value: -0.5 },
+                    { text: "D. 依赖性", value: -1 }
+                ]
+            },
+            {
+                text: "9. 当对方犯错，你更倾向于？",
+                options:[
+                    { text: "A. 理性分析，帮TA改进", value: 1 },
+                    { text: "B. 包容理解，给TA时间", value: 0.5 },
+                    { text: "C. 一起吐槽，笑一笑过去", value: -0.5 },
+                    { text: "D. 撒娇抱怨，让TA哄我", value: -1 }
+                ]
+            },
+            {
+                text: "10. 你喜欢的相处氛围是？",
+                options:[
+                    { text: "A. 对方带领我成长", value: 1 },
+                    { text: "B. 彼此扶持，共同进步", value: 0.5 },
+                    { text: "C. 我带领对方成长", value: -0.5 },
+                    { text: "D. 一起疯闹，无忧无虑", value: -1 }
+                ]
+            },
+            {
+                text: "11. 对“年龄差”的接受度？",
+                options:[
+                    { text: "A. 对方大5岁以上", value: 1 },
+                    { text: "B. 对方大1-5岁", value: 0.5 },
+                    { text: "C. 对方小1-5岁", value: -0.5 },
+                    { text: "D. 对方小5岁以上", value: -1 }
+                ]
+            },
+            {
+                text: "12. 你更像恋爱中的？",
+                options:[
+                    { text: "A. 被照顾者", value: 1 },
+                    { text: "B. 互相照顾者", value: 0.5 },
+                    { text: "C. 照顾者", value: -0.5 },
+                    { text: "D. 被宠爱的小朋友", value: -1 }
+                ]
+            },
+            {
+                text: "13. 对方的哪种行为会让你心动？",
+                options:[
+                    { text: "A. 帮你挡掉麻烦，安排好后续", value: 1 },
+                    { text: "B. 记住你的小习惯，默默满足", value: 0.5 },
+                    { text: "C. 为你学习新事物，给你惊喜", value: -0.5 },
+                    { text: "D. 毫无保留地表达爱意，黏着你", value: -1 }
+                ]
+            },
+            {
+                text: "14. 你更害怕恋爱中的？",
+                options:[
+                    { text: "A. 对方幼稚，无法沟通", value: 1 },
+                    { text: "B. 对方冷漠，缺乏热情", value: 0.5 },
+                    { text: "C. 对方强势，控制欲强", value: -0.5 },
+                    { text: "D. 对方成熟，有距离感", value: -1 }
+                ]
+            },
+            {
+                text: "15. 未来的恋爱规划，你希望？",
+                options:[
+                    { text: "A. 对方主导，我跟随", value: 1 },
+                    { text: "B. 共同规划，步调一致", value: 0.5 },
+                    { text: "C. 我主导，对方配合", value: -0.5 },
+                    { text: "D. 顺其自然，享受当下", value: -1 }
+                ]
+            }
+        ];
+
+        const resultsData = {
+            older: {
+                title: "你是年上收割机！",
+                desc: "你的温柔、懂事与倾听能力，对成熟的年上极具吸引力。你渴望被引导、被保护，而年上的稳重与规划感恰好契合你的需求。",
+                tips: ["主动展现你的细腻与共情力", "适度依赖，让对方感受到被需要"]
+            },
+            younger: {
+                title: "年下小太阳的最爱！",
+                desc: "你的活力、包容与引导力，让年下对你毫无抵抗力。你享受被崇拜、被依赖的感觉，而年下的热情与真诚正好戳中你的心。",
+                tips: ["多给对方肯定，保护TA的初心", "偶尔示弱，让关系更平衡"]
+            },
+            balanced: {
+                title: "通吃的恋爱高手！",
+                desc: "你兼具成熟与可爱，能适应不同年龄层的恋爱模式。你既可以被照顾，也能照顾别人，吸引力不受年龄限制。",
+                tips:["跟随内心，不必被年龄标签束缚", "明确自己的核心需求，选择最适合的人"]
+            }
+        };
+
+        const app = {
+            currentIdx: 0,
+            answers: new Array(15).fill(null),
+            toastTimer: null,
+
+            init() {
+                // Restore state if needed, but per requirements we can just start fresh
+                const saved = localStorage.getItem('love_test_answers');
+                if (saved) {
+                    try {
+                        this.answers = JSON.parse(saved);
+                        this.currentIdx = this.answers.findIndex(a => a === null);
+                        if (this.currentIdx === -1) {
+                            this.showResultView();
+                            return;
+                        }
+                    } catch(e) {}
+                }
+            },
+
+            switchView(hideId, showId) {
+                const hideEl = document.getElementById(hideId);
+                const showEl = document.getElementById(showId);
+                
+                hideEl.classList.remove('z-10');
+                hideEl.classList.add('z-0', 'opacity-0', 'pointer-events-none');
+                
+                showEl.classList.remove('z-0', 'opacity-0', 'pointer-events-none');
+                showEl.classList.add('z-10', 'fade-enter-active');
+                
+                setTimeout(() => {
+                    showEl.classList.remove('fade-enter-active');
+                }, 400);
+            },
+
+            startQuiz() {
+                this.currentIdx = 0;
+                this.answers = new Array(15).fill(null);
+                this.renderQuestion();
+                this.switchView('view-welcome', 'view-quiz');
+            },
+
+            renderQuestion() {
+                const q = questionsData[this.currentIdx];
+                const selectedVal = this.answers[this.currentIdx];
+                
+                // Update Progress
+                document.getElementById('progress-text').innerText = `${this.currentIdx + 1}/15`;
+                document.getElementById('progress-bar').style.width = `${((this.currentIdx + 1) / 15) * 100}%`;
+                
+                // Animate content change
+                const container = document.getElementById('question-container');
+                container.style.opacity = 0;
+                
+                setTimeout(() => {
+                    document.getElementById('question-text').innerText = q.text;
+                    
+                    const optsContainer = document.getElementById('options-container');
+                    optsContainer.innerHTML = '';
+                    
+                    q.options.forEach((opt, idx) => {
+                        const div = document.createElement('div');
+                        const isSelected = selectedVal === opt.value;
+                        
+                        div.className = `option-card border-2 border-gray-100 rounded-xl p-4 cursor-pointer font-medium text-gray-700 hover:border-pink-300 ${isSelected ? 'selected' : ''}`;
+                        div.innerText = opt.text;
+                        div.onclick = () => this.selectOption(opt.value, div);
+                        
+                        optsContainer.appendChild(div);
+                    });
+                    
+                    this.updateNavButtons();
+                    container.style.transition = 'opacity 0.3s ease';
+                    container.style.opacity = 1;
+                }, 200);
+            },
+
+            selectOption(val, element) {
+                this.answers[this.currentIdx] = val;
+                
+                // UI update
+                const cards = document.querySelectorAll('.option-card');
+                cards.forEach(c => c.classList.remove('selected'));
+                element.classList.add('selected');
+                
+                this.updateNavButtons();
+            },
+
+            updateNavButtons() {
+                const btnPrev = document.getElementById('btn-prev');
+                const btnNext = document.getElementById('btn-next');
+                
+                if (this.currentIdx === 0) {
+                    btnPrev.classList.add('hidden');
+                } else {
+                    btnPrev.classList.remove('hidden');
+                }
+                
+                btnNext.innerText = this.currentIdx === 14 ? '查看结果' : '下一题';
+                
+                const hasSelected = this.answers[this.currentIdx] !== null;
+                if (hasSelected) {
+                    btnNext.className = btnNext.className.replace('bg-gray-disabled', 'bg-pink-main shadow-md hover:bg-pink-deep');
+                    btnNext.dataset.enabled = "true";
+                } else {
+                    btnNext.className = btnNext.className.replace(/bg-pink-main|shadow-md|hover:bg-pink-deep/g, '').trim() + ' bg-gray-disabled';
+                    btnNext.dataset.enabled = "false";
+                }
+            },
+
+            showToast() {
+                const toast = document.getElementById('toast');
+                toast.classList.remove('opacity-0');
+                if (this.toastTimer) clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => {
+                    toast.classList.add('opacity-0');
+                }, 2000);
+            },
+
+            nextQuestion() {
+                const btnNext = document.getElementById('btn-next');
+                if (btnNext.dataset.enabled !== "true") {
+                    this.showToast();
+                    return;
+                }
+                
+                localStorage.setItem('love_test_answers', JSON.stringify(this.answers));
+
+                if (this.currentIdx < 14) {
+                    this.currentIdx++;
+                    this.renderQuestion();
+                } else {
+                    this.calculateAndShowResult();
+                }
+            },
+
+            prevQuestion() {
+                if (this.currentIdx > 0) {
+                    this.currentIdx--;
+                    this.renderQuestion();
+                }
+            },
+
+            calculateAndShowResult() {
+                const totalScore = this.answers.reduce((sum, val) => sum + val, 0);
+                let resultKey = 'balanced';
+                if (totalScore >= 2) resultKey = 'older';
+                else if (totalScore <= -2) resultKey = 'younger';
+                
+                const res = resultsData[resultKey];
+                
+                document.getElementById('result-title').innerText = res.title;
+                document.getElementById('result-desc').innerText = res.desc;
+                
+                const tipsContainer = document.getElementById('result-tips');
+                tipsContainer.innerHTML = res.tips.map(t => `<li>${t}</li>`).join('');
+                
+                this.switchView('view-quiz', 'view-result');
+            },
+
+            resetQuiz() {
+                localStorage.removeItem('love_test_answers');
+                this.switchView('view-result', 'view-welcome');
+            },
+
+            shareResult() {
+                const url = window.location.href;
+                navigator.clipboard.writeText(`我刚测了更容易吸引年上还是年下，快来试试：${url}`).then(() => {
+                    const toast = document.getElementById('toast');
+                    toast.innerText = '链接已复制，快去分享吧！';
+                    toast.classList.remove('opacity-0');
+                    if (this.toastTimer) clearTimeout(this.toastTimer);
+                    this.toastTimer = setTimeout(() => {
+                        toast.classList.add('opacity-0');
+                        setTimeout(() => toast.innerText = '请先选择一个选项哦～', 300);
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Copy failed', err);
+                });
+            }
+        };
+
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
